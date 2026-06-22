@@ -1,0 +1,49 @@
+{
+  "records": [
+    {
+      "id": "raw_001",
+      "scenario": "Assign nurses to day and night shifts for one week. Each shift must meet minimum demand, and each nurse can work at most one shift per day with mandatory rest after night shift.",
+      "math_model": "Minimize total staffing cost with binary assignment variables, demand constraints, one-shift-per-day constraints, and night-rest constraints.",
+      "domain": "workforce_scheduling",
+      "structure_tags": {
+        "variable_types": [
+          "binary"
+        ],
+        "constraint_types": [
+          "demand",
+          "time_window"
+        ]
+      }
+    },
+    {
+      "id": "raw_002",
+      "scenario": "Ship products from three warehouses to five customers at minimum transportation cost. Warehouse capacity cannot be exceeded and each customer demand must be fully satisfied.",
+      "math_model": "Minimize shipping cost with continuous flow variables, capacity constraints at warehouses, and demand satisfaction constraints at customers.",
+      "domain": "transportation",
+      "structure_tags": {
+        "variable_types": [
+          "continuous"
+        ],
+        "constraint_types": [
+          "capacity",
+          "demand"
+        ]
+      }
+    },
+    {
+      "id": "raw_003",
+      "scenario": "Choose which factories to open and assign customers to open factories to minimize fixed opening and serving costs while respecting factory capacities.",
+      "math_model": "Minimize fixed + assignment costs with binary open variables, binary assignment variables, linking constraints, and capacity constraints.",
+      "domain": "production_planning",
+      "structure_tags": {
+        "variable_types": [
+          "binary"
+        ],
+        "constraint_types": [
+          "capacity",
+          "assignment"
+        ]
+      }
+    }
+  ]
+}

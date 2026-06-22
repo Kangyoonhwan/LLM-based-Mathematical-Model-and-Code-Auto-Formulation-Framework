@@ -1,0 +1,26 @@
+[
+  {
+    "id": "neg_case_001",
+    "domain": "workforce_scheduling",
+    "scenario": "Assign workers to daily shifts with rest constraints and minimum staffing requirements.",
+    "error_signature": "Model is infeasible due to conflicting staffing and rest constraints.",
+    "root_cause": "Hard equalities on staffing plus strict rest constraints over-constrained the horizon.",
+    "fix_summary": "Convert selected equalities to lower-bounds, add slack variable with penalty, and relax one-day transition rule."
+  },
+  {
+    "id": "neg_case_002",
+    "domain": "transportation",
+    "scenario": "Ship goods from multiple warehouses to customers minimizing cost.",
+    "error_signature": "Demand constraints violated after optimization.",
+    "root_cause": "Flow conservation was applied only at source nodes and not at destination nodes.",
+    "fix_summary": "Add per-customer demand satisfaction constraints and verify index consistency in assignment variables."
+  },
+  {
+    "id": "neg_case_003",
+    "domain": "general_or",
+    "scenario": "Binary facility-open decisions with capacity and assignment constraints.",
+    "error_signature": "Objective value is suspiciously low with unrealistic variable settings.",
+    "root_cause": "Missing variable bounds and big-M too large caused weak formulation.",
+    "fix_summary": "Tighten big-M, add explicit upper/lower bounds, and include linking constraints between open and assignment variables."
+  }
+]

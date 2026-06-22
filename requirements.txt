@@ -1,0 +1,11 @@
+langgraph
+langchain-core
+langchain-openai
+langchain-community
+openai
+faiss-cpu
+python-dotenv
+gurobipy
+simpy
+networkx
+matplotlib

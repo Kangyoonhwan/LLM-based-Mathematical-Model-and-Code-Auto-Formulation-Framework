@@ -1,0 +1,14 @@
+{
+  "records": [
+    {
+      "id": "nl4opt_example_001",
+      "scenario": "Natural language optimization question",
+      "math_model": "Structured model expression or latex text",
+      "domain": "workforce_scheduling",
+      "structure_tags": {
+        "variable_types": ["binary", "integer"],
+        "constraint_types": ["capacity", "assignment", "demand"]
+      }
+    }
+  ]
+}

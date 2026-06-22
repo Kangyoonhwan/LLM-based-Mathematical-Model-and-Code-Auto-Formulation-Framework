@@ -1,0 +1,139 @@
+{
+  "records": [
+    {
+      "id": "raw_001",
+      "scenario": "Assign nurses to day and night shifts for one week. Each shift must meet minimum demand, and each nurse can work at most one shift per day with mandatory rest after night shift.",
+      "math_model": "Minimize total staffing cost with binary assignment variables, demand constraints, one-shift-per-day constraints, and night-rest constraints.",
+      "domain": "workforce_scheduling",
+      "problem_type": "single_period",
+      "objective_type": "minimize",
+      "key_constraints": [
+        "demand",
+        "one_shift_per_day",
+        "night_rest"
+      ],
+      "common_mistakes": [],
+      "structure_tags": {
+        "variable_types": [
+          "binary"
+        ],
+        "constraint_types": [
+          "demand",
+          "time_window"
+        ]
+      }
+    },
+    {
+      "id": "raw_002",
+      "scenario": "Ship products from three warehouses to five customers at minimum transportation cost. Warehouse capacity cannot be exceeded and each customer demand must be fully satisfied.",
+      "math_model": "Minimize shipping cost with continuous flow variables, capacity constraints at warehouses, and demand satisfaction constraints at customers.",
+      "domain": "transportation",
+      "problem_type": "single_period",
+      "objective_type": "minimize",
+      "key_constraints": [
+        "capacity",
+        "demand"
+      ],
+      "common_mistakes": [],
+      "structure_tags": {
+        "variable_types": [
+          "continuous"
+        ],
+        "constraint_types": [
+          "capacity",
+          "demand"
+        ]
+      }
+    },
+    {
+      "id": "raw_003",
+      "scenario": "Choose which factories to open and assign customers to open factories to minimize fixed opening and serving costs while respecting factory capacities.",
+      "math_model": "Minimize fixed + assignment costs with binary open variables, binary assignment variables, linking constraints, and capacity constraints.",
+      "domain": "production_planning",
+      "problem_type": "single_period",
+      "objective_type": "minimize",
+      "key_constraints": [
+        "capacity",
+        "assignment",
+        "linking"
+      ],
+      "common_mistakes": [],
+      "structure_tags": {
+        "variable_types": [
+          "binary"
+        ],
+        "constraint_types": [
+          "capacity",
+          "assignment"
+        ]
+      }
+    },
+    {
+      "id": "battery_001",
+      "scenario": "A battery storage system operates over a discrete time horizon T={0,...,T-1} with step size dt hours. At each time step, decide how much power to charge (x_ch >= 0) and discharge (x_dis >= 0) in kW. The battery has maximum energy capacity E_max (kWh), charge/discharge power limits P_max (kW), charge efficiency eta_ch, discharge efficiency eta_dis, and initial state of charge SoC0 (kWh). Import price p_imp_t and export price p_exp_t vary per time step. Maximize total profit from selling discharged power to the grid minus cost of charging from the grid. The battery state-of-charge must stay between 0 and E_max at all times. An optional terminal SoC constraint requires the battery to end with at least SoC_terminal kWh.",
+      "math_model": "Sets: T = {0, ..., T-1} (time steps)\nParameters:\n  E_max: battery capacity (kWh)\n  P_max: max charge/discharge power (kW)\n  eta_ch, eta_dis: charge/discharge efficiency\n  SoC0: initial state of charge (kWh)\n  p_imp_t, p_exp_t: import/export price at time t (e/kWh)\n  dt: time step size (hours)\nDecision Variables:\n  x_ch[t] in [0, P_max]: charge power at time t (kW)\n  x_dis[t] in [0, P_max]: discharge power at time t (kW)\n  SoC[t] in [0, E_max]: state of charge at time t (kWh)\nObjective (Maximize):\n  sum_{t in T} (p_exp_t * x_dis[t] - p_imp_t * x_ch[t]) * dt\nConstraints:\n  (1) SoC[0] = SoC0 + eta_ch*x_ch[0]*dt - (1/eta_dis)*x_dis[0]*dt  [initial SoC balance]\n  (2) SoC[t] = SoC[t-1] + eta_ch*x_ch[t]*dt - (1/eta_dis)*x_dis[t]*dt  for t>=1  [SoC balance]\n  (3) 0 <= SoC[t] <= E_max  for all t  [SoC bounds]\n  (4) 0 <= x_ch[t] <= P_max  for all t  [charge bounds]\n  (5) 0 <= x_dis[t] <= P_max  for all t  [discharge bounds]\n  (6) SoC[T-1] >= SoC_terminal  (optional terminal SoC)\nKey modeling notes:\n  - Initial SoC (t=0) must be handled separately from t>=1 in the SoC balance\n  - quicksum() must receive a single iterable: quicksum(expr for t in rng)\n  - Model object must be named 'model' for validation",
+      "gurobi_code": "import gurobipy as gp\nfrom gurobipy import GRB\n\nT=24; dt_h=1.0; E_max_kwh=13.5; P_max_kw=5.0\neta_ch=0.96; eta_dis=0.96; SoC0_kwh=6.0; SoC_terminal=6.0\nimp=[0.16,0.15,0.14,0.14,0.15,0.17,0.18,0.17,0.16,0.16,0.15,0.15,0.16,0.18,0.20,0.22,0.24,0.26,0.30,0.34,0.38,0.40,0.38,0.34]\nexp_p=[0.1]*12+[0.14,0.16,0.18,0.20,0.22,0.24,0.29,0.3,0.3,0.4,0.3,0.3]\n\nmodel=gp.Model('battery_storage'); model.Params.OutputFlag=0\nrng=range(T)\nx_ch=model.addVars(rng,lb=0.0,ub=P_max_kw,name='x_ch')\nx_dis=model.addVars(rng,lb=0.0,ub=P_max_kw,name='x_dis')\nSoC=model.addVars(rng,lb=0.0,ub=E_max_kwh,name='SoC')\nfor t in rng:\n    inflow=eta_ch*x_ch[t]*dt_h; outflow=(1.0/eta_dis)*x_dis[t]*dt_h\n    if t==0: model.addConstr(SoC[t]==SoC0_kwh+inflow-outflow)\n    else: model.addConstr(SoC[t]==SoC[t-1]+inflow-outflow)\nmodel.addConstr(SoC[T-1]>=SoC_terminal)\nmodel.setObjective(gp.quicksum((exp_p[t]*x_dis[t]-imp[t]*x_ch[t])*dt_h for t in rng),GRB.MAXIMIZE)\nmodel.optimize()\nif model.status==GRB.OPTIMAL: print(f'Profit: {model.objVal:.4f}')",
+      "domain": "general_or",
+      "problem_type": "multi_period",
+      "objective_type": "maximize",
+      "key_constraints": [
+        "soc_balance_initial",
+        "soc_balance_recurrence",
+        "soc_bounds",
+        "charge_discharge_bounds",
+        "terminal_soc"
+      ],
+      "common_mistakes": [
+        "초기 SoC(t=0) 제약을 t>=1과 동일하게 처리하여 SoC0 초기값 누락",
+        "quicksum(a, b, c) 형태로 호출 -> quicksum(expr for t in rng) 사용",
+        "모델 객체명을 model이 아닌 다른 이름으로 정의",
+        "충전/방전 효율 반대 적용 (eta_ch는 충전, 1/eta_dis는 방전)"
+      ],
+      "structure_tags": {
+        "variable_types": [
+          "continuous"
+        ],
+        "constraint_types": [
+          "balance",
+          "capacity",
+          "time_window"
+        ],
+        "time_periods": 24,
+        "num_variables_per_period": 3
+      }
+    },
+    {
+      "id": "battery_002",
+      "scenario": "A behind-the-meter battery is connected to load L[t] and PV generation G[t] over time horizon T. Decide per time step: charge x_ch[t], discharge x_dis[t], grid import P_imp[t], grid export P_exp[t], SoC[t]. Energy balance: P_imp[t] - P_exp[t] + x_dis[t] - x_ch[t] = L[t] - G[t] for all t. Battery SoC balance: SoC[t] = SoC[t-1] + eta_ch*x_ch[t]*dt - (1/eta_dis)*x_dis[t]*dt. A nonlinear degradation cost kappa_cyc*(sum_t(dt*(x_ch[t]+x_dis[t])/E_max))^beta is penalized. Maximize: grid profit - degradation cost.",
+      "math_model": "Sets: T = {0, ..., T-1}\nDecision Variables: x_ch[t], x_dis[t], P_imp[t], P_exp[t], SoC[t], c_flow_pow (auxiliary)\nObjective (Maximize):\n  sum_t(p_exp[t]*P_exp[t] - p_imp[t]*P_imp[t])*dt - kappa_cyc * c_flow_pow\nConstraints:\n  (1) SoC balance (initial t=0 separate, then recurrence)\n  (2) Energy balance: P_imp[t] - P_exp[t] + x_dis[t] - x_ch[t] = L[t] - G[t]\n  (3) SoC bounds, power bounds\n  (4) c_flow_pow = sum_t(dt*(x_ch[t]+x_dis[t])/E_max)^beta  [nonlinear via addConstr]\nKey notes:\n  - Energy balance links grid + battery + load + PV at every step\n  - Nonlinear: use auxiliary variable c_flow_pow with m.addConstr(c_flow_pow == quicksum(...)^beta)\n  - Combine profit and degradation before setObjective()",
+      "gurobi_code": "",
+      "domain": "general_or",
+      "problem_type": "multi_period",
+      "objective_type": "maximize",
+      "key_constraints": [
+        "soc_balance",
+        "energy_balance_behind_meter",
+        "soc_bounds",
+        "power_bounds",
+        "nonlinear_degradation"
+      ],
+      "common_mistakes": [
+        "에너지 균형 P_imp - P_exp + x_dis - x_ch = L - G 부호 오류",
+        "비선형 열화 비용을 보조변수 없이 목적함수에 직접 삽입 시도",
+        "P_imp, P_exp 변수를 추가하지 않고 x_ch, x_dis만으로 균형 제약 작성"
+      ],
+      "structure_tags": {
+        "variable_types": [
+          "continuous"
+        ],
+        "constraint_types": [
+          "balance",
+          "capacity",
+          "demand"
+        ],
+        "time_periods": 24,
+        "num_variables_per_period": 5
+      }
+    }
+  ]
+}
